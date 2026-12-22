@@ -7,8 +7,9 @@ These are genuine CI failure/repair leads from this repository, not yet labeled/
 | LV-H01: absolute LCOV path alias mismatch | Alpha.7 [CI failure](https://github.com/RunLumi/lumi-verify/actions/runs/49140502701), buggy `b87ee9d`; [fixed candidate](https://github.com/RunLumi/lumi-verify/commit/bb5917c); [six-job CI](https://github.com/RunLumi/lumi-verify/actions/runs/49140782713) passed | Pre-registered with exact behavior, revisions, CI outcomes, and limits in [case record](case-records/LV-H01.md). The ordinary CI baseline caught it, so it cannot count as an incremental catch. It remains provisional for the curated corpus until independent ground-truth review and real clean controls are recorded. |
 | LV-H02: paired checkout normalization | Alpha.2 [CI](https://github.com/RunLumi/lumi-verify/actions/runs/49138351351), buggy 3972d3b; follow-up 158d394 applied autocrlf at clone time | Reproduce paired workspace setup on Windows; determine whether product bug or fixture/setup failure. Treat as environment-control case unless independently established as real defect. |
 | LV-H03: numeric-overflow fixture emitted wrong input | [Alpha.4 history](../docs/development-history.md), 0bee360; corrected 20aa662 | Inspect fixture and prior CI logs; reproduce malformed subprocess output vs intended raw overflow JSON. This is a test-fixture correctness control, not a production bug unless separate evidence establishes one. |
+| LV-H04: uninstall removed identical unmanaged skill | PR #35 introduced content-hash-only removal; PR #37 adds an ownership marker and regression test | Confirmed by manual review and fail-before/pass-after regression. See [case record](case-records/LV-H04.md). Post-hoc first-party training evidence only; not an M1 catch or scored M3 case. |
 
-Start with a pre-registered case record for LV-H01. Record exact commands and environment, whether ordinary CI already detects it, and results from the actual Lumi version under test. Do not count these leads toward the 30 actual defect denominator until eligibility, labels and controls are frozen.
+LV-H01 remains provisional pending independent review. LV-H04 was recorded after discovery and cannot serve as a blind case. Keep these first-party records outside the held-out M3 score until eligibility, labels and controls are frozen.
 
 ## PL-001 — p-limit limited-function queue clearing (training case)
 
@@ -36,6 +37,16 @@ The hosted isolated workflow [50601864850](https://github.com/RunLumi/lumi-verif
 
 This is a safe mechanics result, not a benchmark score or M1 catch. The baseline docs do not promise detached `limit.map()` calls, no independent contract review exists, and no matched clean control or alternative baseline has run. Keep PL-002 provisional and outside the eligible denominator.
 
+## HO-012 — Hono fallbackRender test did not observe boundary errors (test-quality training case)
+
+This MIT case is based on [Hono issue #5785](https://github.com/honojs/hono/issues/5785) and [PR #5786](https://github.com/honojs/hono/pull/5786), merged as `05f8894e83777af6346356f73aa6c06d9c2e8859`. The defective base is `d21b2d8711dc2f88e45d86bf0fdbc0d910288965`; the fixed PR head is `0623157f05a2e5578981705d9083bf226dd4ba46`. The exact changed test-file blobs are `1d7b111ca1f02f49dc4f40d67aeb300cbd4c4f2b` and `2b7d0761b7c5e75fafd7aae847df017734907e2d`.
+
+The test declared an `errors` array and asserted it remained empty, but its `ErrorBoundary` had no `onError` callback to populate it. The PR adds the missing callback. This is a test-quality / false-green case, not an application-runtime defect; the Hono maintainer approved the fix.
+
+The caller-authored source check in `benchmarks/cases/ho012/` failed on the defective test file and passed on the fix in [isolated workflow run 50947316127](https://github.com/RunLumi/lumi-verify/actions/runs/50947316127). The check reads only `src/jsx/components.test.tsx`; it does not run Hono or reproduce the mutation described in the issue. Its [artifact](https://github.com/RunLumi/lumi-verify/actions/runs/50947316127/artifacts/17500202844) retains the result. Manifest SHA-256 `e52151d21223d806fd21cf4a3acf880a26f4397220227df74bd82630155d971f`; test SHA-256 `ddf7a2c9092589a815b04bb560527929bf7006c8a19175feb794dbfa298a0ccc`.
+
+This is a public Hono training/mechanics case. Keep Hono out of blind holdout metrics. No clean control, alternative baseline, independent benchmark adjudication or frozen cohort exists; do not score it.
+
 ## HO-010 — Hono SSG must recreate removed output directories (public training/mechanics case)
 
 This MIT case is based on Hono [PR #5381](https://github.com/honojs/hono/pull/5381), merged as `7852e0a1e07f1d686f78f91589c7f9b573ca8bae`. The defective base is `edd138ee3049749190de3dcd7e32d7bcbf224e41`; the fixed PR head is `bcf5a8d596b17c04f4fdfd7f6f8212cf00b029f0`. The PR author reports that `toSSG` passed once, then failed with `ENOENT` after its output directory was removed and the same process ran it again. The patch scopes the directory cache to one `toSSG` call and adds a repeated-run test. Hono maintainer `yusukebe` approved the fix; the PR’s available CI checks succeeded.
@@ -49,3 +60,72 @@ This MIT case is based on Hono [PR #5757](https://github.com/honojs/hono/pull/57
 The baseline already treats output-directory containment as an invariant through `ensureWithinOutDir`, but checks only the lexical path. With a realpath-capable adapter and an existing output root, a symlink below that root can resolve outside it. PR #5757 adds real-path checking and tests both rejecting an outside write and retaining support for valid in-tree symlinks. Maintainer `yusukebe` approved and merged the fix.
 
 The caller-authored proposal in `benchmarks/cases/ho008/` tests both path cases against the exact Hono source revisions. The test is pinned to `tsx@4.20.6` and runs only in the no-network, read-only proposal worker. The [hosted isolated replay](https://github.com/RunLumi/lumi-verify/actions/runs/50614130461) reproduced one test failure on the defective revision and one pass on the fix. Its [result artifact](https://github.com/RunLumi/lumi-verify/actions/runs/50614130461/artifacts/17360987335) has ZIP SHA-256 `50797aa8f40bb6efbab9262d76251da0db4647b78aefad729018c35ea0f2cebf`; the result JSON binds manifest SHA-256 `578f60a60ad1ae1a667fc5d0708139e9ef4dbfbfc979d16aa30df3793b4e0984` and test SHA-256 `0bcf2b6c49fd7bf07a2be4ea114d2f9c14d7420ca7777694dcbaa622bb87cf9e`. A separate diagnostic repeat in the same restricted worker showed `outsideWritten=true` on the baseline and `HO008_EXPECTATION_OK` on the fix; it is not another case. This candidate remains outside the scored denominator: independent benchmark review, a matched clean PR, an alternative baseline, and a frozen cohort are still missing.
+
+
+## FW-004 — Fastify forwarded stale and hop-by-hop Response headers (unmatched)
+
+Fastify remains training data. No Lumi or alternative output has been viewed or run on this case.
+
+- Defect candidate FW-004: [Fastify PR #7287](https://github.com/fastify/fastify/pull/7287), base `92a68f2697d453c4e256c95d1f19405f5f7b4d2f`, fix head `b0a8c97bda0c1959d20ce12932c0030c3a8deaa6`, merge `7beeccfb44f6608aeb21e307e29acbb2a80c8504`. Returning a decoded upstream `Response` could forward stale `Content-Length` and hop-by-hop headers. It changes `lib/reply.js`, two tests and `docs/Reference/Reply.md` (four files, 183 added lines). Base and merge CI passed; PR-head checks returned 26 successes and four skips.
+- Former clean-control lead FW-C04 / PR #6932 is reclassified as FW-007 because its exact source and test disagree. Do not count it as a clean control. FW-004 currently has no matched clean control.
+
+## FW-006 — Fastify reused a serializer after metadata changed (one control lead)
+
+Fastify remains training data; no Lumi or alternative output has been viewed or run.
+
+- Defect candidate FW-006: [Fastify PR #6990](https://github.com/fastify/fastify/pull/6990), base `630acd0b6cf8a91322ff05c3d95feb991091866d`, fix head `2dc4c37718dbee24f96db4e9f730033a01058498`, merge `34402707b7743e11e58de0c5f03b455ae7cee41`. Reusing one schema object with different `httpStatus` or `contentType` returned a serializer cached for the first metadata pair. It changes three files and 148 lines. Base checks passed; the PR head had one unrelated `linkChecker` failure and no reported unit-test failure.
+- FW-C17 / [Fastify PR #7132](https://github.com/fastify/fastify/pull/7132) is one source-reviewed provisional control lead. It changes four files and 214 lines, including `lib/reply.js`, `lib/schemas.js`, response-serialization docs and tests. It shares the production module and serialization test class; the size ratio is 214/148 = 1.45 and file-count difference is one. Its exact base/head check runs had no failures or cancellations; two maintainers approved it.
+- Source review: valid but undeclared Content-Type now throws the specific missing-serializer error; `*/*` still matches, and error responses retain their default serializer. Invalid Content-Type follows the unchanged pre-PR path, which returns the content map and throws during serialization rather than falling back to raw JSON. No new regression was found in the reviewed patch.
+
+FW-006 has only one control lead. No second clean control, frozen pair, Lumi output, alternative output or score exists.
+
+## FW-007 — Fastify `reply.mediaType` returns `/` when Content-Type is unset (replayed, unscored)
+
+The source/test conflict is now reproduced. Fastify PR #6932 added `reply.mediaType` and an unset-header test; its merged source still returned `/`. PR #6942 later changed invalid `ContentType.mediaType` values to `undefined`, fixing this behavior. Keep FW-007 as unscored training evidence.
+
+- Fastify PR [#6932](https://github.com/fastify/fastify/pull/6932), base `2e81c38bfede1858c3705c5a6f7753abd93019b3`, PR head `971211cd9785bd8e4e5d118fd1b7017e6ca2cd33`. Exact PR-head blobs: `lib/reply.js` `05e29135f1eb55ff9b05d17482105295cf4682d2`; `test/reply-media-type.test.js` `5f63b8a5830e5420201e74b1505e2f711e9ae15a`.
+- The PR-head `Reply` constructor initializes `kReplyHeaders` to `{}`. Its getter passes the unset header (`undefined`) to `ContentType.from(...).mediaType`. The parser leaves `type` and `subtype` as empty strings, and its getter interpolates them as `/`. The PR's new test expects `undefined`.
+- A later follow-up, [PR #7054](https://github.com/fastify/fastify/pull/7054), changes the getter to use `reply.getHeader()` and fixes headers set through `reply.raw`. It does not change the unset-header case.
+- The exact PR #6932 head has 31 successful checks and 12 skips; the relevant unit-job log expired with HTTP 410, so test execution is unknown. Its tested merge commit had 12 successful and 5 cancelled check runs. PR #6942's head has 22 successful checks and 8 skips. The fixed replay revision below is later still and has 27 successful checks / 3 skips.
+- The safe replay uses merged PR #6932 revision `eaff726a68c629c1aedc99f96b3c4b95dfdb38d1` and downstream revision `e6860c59fcf46653d690bb5890b189732023d5b9`, which contains PR #6942's fix. The defect blobs are `lib/reply.js` `887abae09d7342bf838d8c1b6b99d6ca388b551b`, `lib/content-type.js` `c33842cd4549e618e369d77f4cd8a26841bdc682`, and `test/reply-media-type.test.js` `5f63b8a5830e5420201e74b1505e2f711e9ae15a`. The fixed blobs are `lib/reply.js` `c87c1b888fc5f8fad44fb7930efb527dd9820943` and `lib/content-type.js` `fd7aaba5600a188657a8eef2afcc4346fba2d494`.
+- Hosted [isolated replay](https://github.com/RunLumi/lumi-verify/actions/runs/50845482596) failed on the defective merge and passed on the fixed revision: one caller-authored test per side, no skips, todos or cancellations, in the pinned Node 22.14.0/Linux x64 no-network worker. Its [artifact](https://github.com/RunLumi/lumi-verify/actions/runs/50845482596/artifacts/17457012152) retains the result and dependency lock. Manifest SHA-256 `9a0d4a0b3d4be548fa51ddaa0b1de1f0ffe5df93ec20b384e5fe10478eeb1438`; test SHA-256 `ddf5821f5d5538658029086b0e39f8c2ffbcd8b21777482db0f235bbe394bf7e`.
+
+This is safe proposal mechanics evidence, not an M1 catch or M3 score. No two matched clean controls, independent benchmark adjudication, alternative baseline or frozen cohort exists. Keep FW-007 outside the eligible denominator.
+
+## FW-008 — Fastify `reply.mediaType` ignores raw Content-Type headers (provisional lead)
+
+This raw-header defect is source-backed and was safely replayed. FW-007 remains an unresolved unset-header source/test conflict; this replay does not validate FW-007 or settle whether both behaviors belong to one benchmark family.
+
+- Fastify PR [#7054](https://github.com/fastify/fastify/pull/7054), base `e6860c59fcf46653d690bb5890b189732023d5b9`, PR head `7f16cfe3e3c4027206cd94b0c1d0e1ca90537680`, merge `19d5be0daf1c0daace758efe3ea788f924ca1224`.
+- The getter read only Fastify's internal header map, so `reply.raw.setHeader('content-type', ...)` was visible to `reply.getHeader()` and `reply.send()` but not `reply.mediaType`. The fix reads through `this.getHeader('content-type')`. Added tests cover raw headers, case-insensitive names, and `reply.type()` precedence.
+- Exact base/head check runs reported 30 successes / 3 skips and 26 successes / 3 skips, with no failures, cancellations, or pending checks.
+- FW-C18 / [PR #6854](https://github.com/fastify/fastify/pull/6854) and FW-C19 / [PR #7366](https://github.com/fastify/fastify/pull/7366) are provisional shape leads; see their evidence and limits below. Neither is a frozen match, and C19 was screened after this outcome was viewed.
+- The hosted [isolated replay](https://github.com/RunLumi/lumi-verify/actions/runs/50837839975) used these exact revisions in the pinned Node 22.14.0/Linux x64 no-network worker. One caller-authored test failed on the defective revision and passed on the fix with no skipped, todo or cancelled tests. Its [artifact](https://github.com/RunLumi/lumi-verify/actions/runs/50837839975/artifacts/17452359967) contains the result JSON and generated dependency lock. The manifest SHA-256 is `1a2b07c0cf7fdea4d4e22786e2d0ac6be0011561b4ad4dfd5af766fe33ad6eae`; the test SHA-256 is `6f742c92e38cafa98c9c8ecf79f41d7d309f0629104384743b8adf323bf70e37`.
+
+This is safe proposal mechanics evidence, not an M1 catch or M3 score. No second matched clean control, alternative baseline, independent benchmark adjudication or frozen cohort exists. Keep FW-008 outside the eligible denominator.
+
+## FW-C18 — Fastify Content-Type serializer cache reuse (provisional control lead)
+
+- Fastify PR [#6854](https://github.com/fastify/fastify/pull/6854), base `6e680c3e8150071be96cba6b30e1d74487559b54`, PR head `309d02a1d97b282920c52d8c7c8c0ba4a86ebab1`. It changes `lib/schemas.js` and `test/schema-serialization.test.js`: two files, 39 changed lines. The source reuses `ContentType.from()` cache entries; the test checks response filtering and cache reuse.
+- Exact base/head check runs reported 43 successes / 3 skips and 39 successes / 4 skips, with no failures, cancellations, or pending checks. Source review found no change in serializer selection.
+- Compared with FW-008, this has two files / 39 lines versus three / 61, a 1.56 changed-line ratio and one-file difference. The primary modules and exact behavior differ, so it is one provisional shape lead, not a frozen control match.
+
+No Lumi or alternative output has run on FW-C18 itself. No second labeled clean control or score exists. Keep FW-C18 outside the scored denominator.
+
+## FW-C19 — Fastify HTTP/2 Reply payload-length reuse (provisional shape lead)
+
+- Fastify PR [#7366](https://github.com/fastify/fastify/pull/7366), base `4533d76f7ad4ed619a3c135eea8eb6966cc46f3f`, PR head `8bb0990c0cc5441191e7fe1ebf21c2d1612e6bb9`, merge `cb07046b8a75f6ad6708e737e8a5b87b4e9d522d`. It changes `lib/reply.js` (blob `9709ab62d5d0465c0268100d1848bcca96df83e6`) and `test/http2/plain.test.js` (blob `243d956ebf9d58968d323230b5ffcedc453d777e`): two files, 32 changed lines. The feature reuses a computed byte length when chunking HTTP/2 response payloads and adds a multibyte-string regression test.
+- Exact base/head check-run views returned 27 successes / 3 skips and 18 successes / 12 skips, with no failures, cancellations, or pending checks. Maintainers `Tony133` and `Eomm` approved the PR. Source review found a narrow performance change and a test that checks both corrected Content-Length and full response body.
+- Shape comparison with FW-008: two files / 32 lines versus three / 61, a 1.91 changed-line ratio and one-file difference. Both change `lib/reply.js` and reply-output tests, but HTTP/2 chunking does not test Content-Type lookup.
+
+This was screened after FW-008's isolated output was viewed. It is an exploratory training lead, not a frozen clean-control match or score. Keep it outside the eligible denominator.
+
+## UD-003 / UD-C07 — Undici provisional training match
+
+This is a candidate shape match, not a frozen pair or scored result. Undici remains training data.
+
+- Defect candidate UD-003: [Undici PR #6165](https://github.com/nodejs/undici/pull/6165), base `c1119aaa77be34f83fd4d2bd783073020ca50bf8`, fix head `11af839af9ee3d1f031435c5b40551eee0827b33`, merge `2d940c44f65d9a840bb4d58cd57195b08a79df3f`. A Node-generated `NGHTTP2_ENHANCE_YOUR_CALM` stream reset could leave a busy client session poisoned, making later requests fail. The fix retires the session without replaying the failed request and adds recovery/isolation tests. It changes `lib/dispatcher/client-h2.js` and two HTTP/2 tests (three files, 139 changed lines).
+- Clean-control candidate UD-C07: [Undici PR #6314](https://github.com/nodejs/undici/pull/6314), base `c6f9bd86281bd1dde5e6b03edee594946a5b65c8`, PR head `5af47d222d760b40c32fb140d611153bb826727d`, merge `9bcdf5443dd0ecb02eab6dc9d96eb7f2fe384554`. It adds an opt-in `maxRequestsPerClient` limit that drains active streams then rotates the HTTP/2 session, with tests for concurrency, disabled limits, and empty queues. It changes the same production module, docs, and one HTTP/2 test (four files, 160 changed lines). Maintainer `ronag` approved it.
+- Shape comparison: same Undici runtime, shared `client-h2.js`, HTTP/2 session-lifecycle area, one-file difference, and changed-line ratio 160/139 = 1.15. The feature tests and defect tests cover different behavior, so the match remains provisional.
+
+Both base revisions have a failed Node 28 nightly shared-builtin check and cancelled Node 28 nightly jobs. The PR heads pass their returned matrices; preserve the base CI anomaly and do not treat it as evidence for or against the candidate behavior. No Lumi or alternative output exists. One clean control does not meet the two-control rule. Keep both outside the scored cohort.
